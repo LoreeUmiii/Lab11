@@ -1,10 +1,14 @@
 import networkx as nx
 from database.dao import DAO
+from model.stazione import Stazione
+from model.tratta import Tratta
 
 
 class Model:
     def __init__(self):
         self.G = nx.Graph()
+        self._stazioni_by_id = {}
+        # self._load_stazioni()
 
     def build_graph(self, year: int):
         """
@@ -14,6 +18,17 @@ class Model:
         :param year: anno limite fino al quale selezionare le tratte da includere.
         """
         # TODO
+        self.G.clear() # Cancello cosa era presente prima
+        self._stazioni_by_id = {s.id: s for s in DAO.get_all_stazioni()}
+        tratte = DAO.get_all_tratte(year)
+
+        for tratta in tratte:
+            s1 = self._stazioni_by_id.get(tratta.id_stazione1)
+            s2 = self._stazioni_by_id.get(tratta.id_stazione2)
+            if s1 is not None and s2 is not None:
+                self.G.add_node(s1)
+                self.G.add_node(s2)
+        return self.G
 
     def get_nodes(self):
         """
@@ -21,6 +36,7 @@ class Model:
         :return: lista delle stazioni presenti nel grafo.
         """
         # TODO
+        return list(self.G.nodes())
 
     def get_num_neighbors(self, node):
         """
@@ -29,6 +45,9 @@ class Model:
         :return: numero di vicini diretti del nodo indicato
         """
         # TODO
+        if node not in self.G:
+            return 0
+        return self.G.degree[node]
 
     def get_num_connected_components(self):
         """
@@ -36,6 +55,7 @@ class Model:
         :return: numero di componenti connesse
         """
         # TODO
+        return nx.number_connected_components(self.G)
 
     def get_reachable(self, start):
         """
